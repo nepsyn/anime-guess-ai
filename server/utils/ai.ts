@@ -34,6 +34,7 @@ async function callOpenAiJson(
       response_format: { type: 'json_object' },
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.4,
+      thinking: { type: 'disabled' },
     }),
   });
   if (!res.ok) await throwAiHttpError('GPT', res);
