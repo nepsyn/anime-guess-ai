@@ -442,7 +442,8 @@ async function submitGuess(item = selected.value) {
               aria-label="在 GitHub 查看项目"
               class="inline-flex h-9 w-9 shrink-0 items-center justify-center gap-1 rounded-full border border-slate-200 bg-white px-0 font-semibold text-slate-700 shadow-sm hover:border-indigo-200 hover:bg-indigo-50 sm:w-auto sm:px-3"
             >
-              <i class="fa-brands fa-github"></i><span class="sr-only sm:not-sr-only">GitHub</span>
+              <i class="fa-brands fa-github"></i>
+              <span class="sr-only sm:not-sr-only">GitHub</span>
             </a>
           </div>
         </div>
@@ -468,20 +469,24 @@ async function submitGuess(item = selected.value) {
             title="设置筛选条件"
             @click="openSettings"
           >
-            <i class="fa-solid fa-gear mr-2"></i>设置
+            <i class="fa-solid fa-gear mr-2"></i>
+            设置
           </button>
           <button
             class="flex h-10 min-w-[96px] items-center justify-center rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 shadow-sm hover:border-indigo-200 hover:bg-indigo-50"
             title="查看历史题目"
             @click="openHistory"
           >
-            <i class="fa-solid fa-clock-rotate-left mr-2"></i>历史记录
+            <i class="fa-solid fa-clock-rotate-left mr-2"></i>
+            历史记录
           </button>
           <p
             v-if="sessionId"
             class="flex h-10 min-w-[96px] items-center justify-center rounded-xl border border-indigo-100 bg-white px-4 py-2 text-sm font-semibold text-indigo-700 shadow-sm"
           >
-            当前得分：<span class="ml-1 text-sm text-indigo-600">{{ score }}</span> / 20
+            当前得分：
+            <span class="ml-1 text-sm text-indigo-600">{{ score }}</span>
+            / 20
           </p>
         </div>
       </section>
@@ -561,13 +566,12 @@ async function submitGuess(item = selected.value) {
             "
           >
             <img v-if="item.image" :src="item.image" class="h-16 w-12 rounded object-cover" />
-            <span
-              ><b>{{ titleOf(item) }}</b
-              ><small class="block text-slate-500"
-                >#{{ item.id }} · {{ item.date || '日期未知' }} ·
-                {{ item.score ? `${item.score}分` : '暂无评分' }}</small
-              ></span
-            >
+            <span>
+              <b>{{ titleOf(item) }}</b>
+              <small class="block text-slate-500">
+                #{{ item.id }} · {{ item.date || '日期未知' }} · {{ item.score ? `${item.score}分` : '暂无评分' }}
+              </small>
+            </span>
           </button>
         </div>
       </section>
@@ -601,8 +605,9 @@ async function submitGuess(item = selected.value) {
                       :href="item.link"
                       target="_blank"
                       class="ml-1 font-bold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-500"
-                      >{{ item.boldText }}</a
                     >
+                      {{ item.boldText }}
+                    </a>
                     <strong v-else class="ml-1 font-bold text-slate-950">{{ item.boldText }}</strong>
                   </template>
                   <template v-else>
@@ -614,8 +619,9 @@ async function submitGuess(item = selected.value) {
                           ? 'mx-0.5 rounded-md bg-yellow-200 px-1 font-semibold text-yellow-950 ring-1 ring-yellow-300'
                           : ''
                       "
-                      >{{ part.text }}</span
                     >
+                      {{ part.text }}
+                    </span>
                   </template>
                 </p>
                 <div v-if="item.similarities?.length" class="space-y-1">
@@ -626,8 +632,9 @@ async function submitGuess(item = selected.value) {
                         v-for="value in hint.values"
                         :key="`${hint.label}-${value}`"
                         class="rounded-md bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-100"
-                        >{{ value }}</span
                       >
+                        {{ value }}
+                      </span>
                     </template>
                   </div>
                 </div>
@@ -670,10 +677,13 @@ async function submitGuess(item = selected.value) {
                 :href="correctDialog.answer.url"
                 target="_blank"
                 class="mt-4 inline-block rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-600"
-                >Bangumi #{{ correctDialog.answer.id }}</a
               >
+                Bangumi #{{ correctDialog.answer.id }}
+              </a>
               <p class="mt-4 rounded-2xl bg-emerald-50 px-4 py-3 font-semibold text-emerald-700">
-                本局得分：<span class="text-2xl">{{ correctDialog.score }}</span> / 20
+                本局得分：
+                <span class="text-2xl">{{ correctDialog.score }}</span>
+                / 20
               </p>
             </div>
           </div>
@@ -708,7 +718,8 @@ async function submitGuess(item = selected.value) {
           <div>
             <p class="text-xs font-medium text-indigo-600">History</p>
             <h2 class="text-xl font-bold text-slate-950">
-              <i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-600"></i>历史题目
+              <i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-600"></i>
+              历史题目
             </h2>
           </div>
           <button class="rounded-full p-2 text-slate-500 hover:bg-slate-100" @click="closeHistory">
@@ -735,8 +746,9 @@ async function submitGuess(item = selected.value) {
                   :href="item.answer.url"
                   target="_blank"
                   class="font-bold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-500"
-                  >{{ answerTitle(item.answer) }}</a
                 >
+                  {{ answerTitle(item.answer) }}
+                </a>
                 <p
                   v-if="item.answer.name_cn && item.answer.name_cn !== item.answer.name"
                   class="mt-1 truncate text-xs text-slate-500"
@@ -764,7 +776,10 @@ async function submitGuess(item = selected.value) {
       :class="settingsOpen ? 'translate-x-0' : 'translate-x-full'"
     >
       <div class="flex items-center justify-between">
-        <h2 class="text-xl font-bold text-slate-950"><i class="fa-solid fa-gear mr-2 text-indigo-600"></i>游戏设置</h2>
+        <h2 class="text-xl font-bold text-slate-950">
+          <i class="fa-solid fa-gear mr-2 text-indigo-600"></i>
+          游戏设置
+        </h2>
         <button class="rounded-full p-2 text-slate-500 hover:bg-slate-100" @click="closeSettings()">
           <i class="fa-solid fa-xmark text-xl"></i>
         </button>
@@ -772,8 +787,8 @@ async function submitGuess(item = selected.value) {
       <p class="mt-2 text-sm text-slate-500">选择出题模式后，点击“开始新游戏”会按当前配置重新抽取动画。</p>
 
       <div class="mt-6 grid grid-cols-2 gap-3 text-sm text-slate-700" @input="saveSettings" @change="saveSettings">
-        <label class="col-span-2"
-          >出题模式
+        <label class="col-span-2">
+          出题模式
           <select
             v-model="filters.sourceMode"
             class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -782,8 +797,8 @@ async function submitGuess(item = selected.value) {
             <option value="collections">从 Bangumi 看过收藏随机</option>
           </select>
         </label>
-        <label v-if="filters.sourceMode === 'collections'" class="col-span-2"
-          >Bangumi UID
+        <label v-if="filters.sourceMode === 'collections'" class="col-span-2">
+          Bangumi UID
           <input
             v-model="filters.bangumiUid"
             class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -791,52 +806,64 @@ async function submitGuess(item = selected.value) {
           />
         </label>
         <template v-if="filters.sourceMode === 'filters'">
-          <label
-            >起始年份<input
+          <label>
+            起始年份
+            <input
               v-model.number="filters.yearFrom"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               type="number"
-          /></label>
-          <label
-            >结束年份<input
+            />
+          </label>
+          <label>
+            结束年份
+            <input
               v-model.number="filters.yearTo"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               type="number"
-          /></label>
-          <label
-            >评分下限<input
+            />
+          </label>
+          <label>
+            评分下限
+            <input
               v-model.number="filters.ratingMin"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               step="0.1"
               type="number"
-          /></label>
-          <label
-            >评分上限<input
+            />
+          </label>
+          <label>
+            评分上限
+            <input
               v-model.number="filters.ratingMax"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               step="0.1"
               type="number"
-          /></label>
-          <label
-            >评分人数下限<input
+            />
+          </label>
+          <label>
+            评分人数下限
+            <input
               v-model.number="filters.ratingCountMin"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               min="0"
               placeholder="不限"
               step="1"
               type="number"
-          /></label>
-          <label
-            >评分人数上限<input
+            />
+          </label>
+          <label>
+            评分人数上限
+            <input
               v-model.number="filters.ratingCountMax"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
               min="0"
               placeholder="不限"
               step="1"
               type="number"
-          /></label>
-          <label
-            >类型
+            />
+          </label>
+          <label>
+            类型
             <select
               v-model="filters.format"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -848,8 +875,8 @@ async function submitGuess(item = selected.value) {
               <option value="web">WEB</option>
             </select>
           </label>
-          <label
-            >国家/地区
+          <label>
+            国家/地区
             <select
               v-model="filters.country"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -860,15 +887,17 @@ async function submitGuess(item = selected.value) {
               <option value="china">中国</option>
             </select>
           </label>
-          <label class="col-span-2"
-            >标签（逗号/空格分隔）<input
+          <label class="col-span-2">
+            标签（逗号/空格分隔）
+            <input
               v-model="filters.tags"
               placeholder="战斗, 校园"
               class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-          /></label>
+            />
+          </label>
         </template>
-        <label class="col-span-2"
-          >模型提供商
+        <label class="col-span-2">
+          模型提供商
           <select
             v-model="provider"
             class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -877,8 +906,8 @@ async function submitGuess(item = selected.value) {
             <option value="gemini">Gemini</option>
           </select>
         </label>
-        <label class="col-span-2"
-          >模型 API Key（可选，仅保存在本机浏览器 localStorage）
+        <label class="col-span-2">
+          模型 API Key（可选，仅保存在本机浏览器 localStorage）
           <input
             v-model="modelApiKey"
             autocomplete="off"
@@ -887,16 +916,16 @@ async function submitGuess(item = selected.value) {
             type="password"
           />
         </label>
-        <label class="col-span-2"
-          >模型名称（可选）
+        <label class="col-span-2">
+          模型名称（可选）
           <input
             v-model="modelName"
             class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
             :placeholder="provider === 'gemini' ? '默认 gemini-3.5-flash' : '默认 gpt-4o-mini'"
           />
         </label>
-        <label v-if="provider === 'gpt'" class="col-span-2"
-          >OpenAI-compatible Base URL（可选）
+        <label v-if="provider === 'gpt'" class="col-span-2">
+          OpenAI-compatible Base URL（可选）
           <input
             v-model="openAiBaseUrl"
             class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
