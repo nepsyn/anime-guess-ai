@@ -54,7 +54,10 @@ const remainingHints = ref(0);
 const totalHints = ref(10);
 const score = ref(0);
 const chat = ref<ChatItem[]>([
-  { role: 'system', text: '设置筛选条件后开始游戏。AI 会从 Bangumi 随机挑一部动画，你可以问 AI 关于此动画的问题，AI 会回答是/不是/不确定。' },
+  {
+    role: 'system',
+    text: '设置筛选条件后开始游戏。AI 会从 Bangumi 随机挑一部动画，你可以问 AI 关于此动画的问题，AI 会回答是/不是/不确定。',
+  },
 ]);
 let searchTimer: ReturnType<typeof setTimeout> | null = null;
 let latestSearchId = 0;
@@ -153,12 +156,7 @@ function push(item: ChatItem) {
 
 function errorMessage(err: any, fallback: string) {
   const message =
-    err?.data?.message ||
-    err?.data?.statusMessage ||
-    err?.statusMessage ||
-    err?.statusText ||
-    err?.message ||
-    fallback;
+    err?.data?.message || err?.data?.statusMessage || err?.statusMessage || err?.statusText || err?.message || fallback;
   return String(message || fallback);
 }
 
@@ -404,7 +402,14 @@ async function submitGuess(item = selected.value) {
       similarities?: SimilarityHint[];
     }>('/api/game/guess', { method: 'POST', body: { sessionId: sessionId.value, subjectId: item.id } });
     score.value = res.score;
-    push({ role: 'player', text: '我猜是：', boldText: guessedTitle, image: item.image, link: `https://bgm.tv/subject/${item.id}`, similarities: res.similarities?.length ? res.similarities : undefined });
+    push({
+      role: 'player',
+      text: '我猜是：',
+      boldText: guessedTitle,
+      image: item.image,
+      link: `https://bgm.tv/subject/${item.id}`,
+      similarities: res.similarities?.length ? res.similarities : undefined,
+    });
     clearGuessSearch();
     if (res.correct && res.answer) {
       reveal(res.answer, `🎉 ${res.message} 答案`);
@@ -444,6 +449,7 @@ async function submitGuess(item = selected.value) {
         <p class="mt-2 max-w-3xl text-xs leading-5 text-slate-600 sm:text-sm">
           AI 根据你的筛选条件或 Bangumi 看过收藏随机抽取动画。开局会给出初始提示；每局共 10
           轮提示，线索会逐步更接近核心信息。开局20分，每次提问-1分，提示-2分，猜错-3分。
+          同一作品可能会有多部续作，请尽量根据首轮提示选择正确年份的作品！
         </p>
         <div class="mt-3 flex flex-wrap items-center gap-2">
           <button
@@ -695,25 +701,35 @@ async function submitGuess(item = selected.value) {
       class="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/40 px-4 backdrop-blur-sm"
       @click.self="closeHistory"
     >
-      <section class="max-h-[86vh] w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-indigo-100">
+      <section
+        class="max-h-[86vh] w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-indigo-100"
+      >
         <div class="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
             <p class="text-xs font-medium text-indigo-600">History</p>
-            <h2 class="text-xl font-bold text-slate-950"><i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-600"></i>历史题目</h2>
+            <h2 class="text-xl font-bold text-slate-950">
+              <i class="fa-solid fa-clock-rotate-left mr-2 text-indigo-600"></i>历史题目
+            </h2>
           </div>
           <button class="rounded-full p-2 text-slate-500 hover:bg-slate-100" @click="closeHistory">
             <i class="fa-solid fa-xmark text-xl"></i>
           </button>
         </div>
         <div class="max-h-[70vh] overflow-y-auto p-5">
-          <p v-if="!historyItems.length" class="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-500">暂无历史题目。</p>
+          <p v-if="!historyItems.length" class="rounded-2xl bg-slate-50 px-4 py-3 text-sm text-slate-500">
+            暂无历史题目。
+          </p>
           <div v-else class="space-y-3">
             <article
               v-for="item in historyItems"
               :key="`${item.createdAt}-${item.answer.id}`"
               class="flex gap-3 rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm"
             >
-              <img v-if="item.answer.image" :src="item.answer.image" class="h-20 w-14 rounded-lg object-cover shadow-sm" />
+              <img
+                v-if="item.answer.image"
+                :src="item.answer.image"
+                class="h-20 w-14 rounded-lg object-cover shadow-sm"
+              />
               <div class="min-w-0 flex-1">
                 <a
                   :href="item.answer.url"
@@ -721,11 +737,18 @@ async function submitGuess(item = selected.value) {
                   class="font-bold text-indigo-700 underline decoration-indigo-300 underline-offset-2 hover:text-indigo-500"
                   >{{ answerTitle(item.answer) }}</a
                 >
-                <p v-if="item.answer.name_cn && item.answer.name_cn !== item.answer.name" class="mt-1 truncate text-xs text-slate-500">
+                <p
+                  v-if="item.answer.name_cn && item.answer.name_cn !== item.answer.name"
+                  class="mt-1 truncate text-xs text-slate-500"
+                >
                   {{ item.answer.name }}
                 </p>
-                <p class="mt-1 text-xs text-slate-500">Bangumi #{{ item.answer.id }} · {{ formatDate(item.createdAt) }}</p>
-                <p class="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700">
+                <p class="mt-1 text-xs text-slate-500">
+                  Bangumi #{{ item.answer.id }} · {{ formatDate(item.createdAt) }}
+                </p>
+                <p
+                  class="mt-2 inline-flex rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700"
+                >
                   得分 {{ item.score }} / 20
                 </p>
               </div>
@@ -735,11 +758,7 @@ async function submitGuess(item = selected.value) {
       </section>
     </div>
 
-    <div
-      v-if="settingsOpen"
-      class="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-sm"
-      @click="closeSettings()"
-    ></div>
+    <div v-if="settingsOpen" class="fixed inset-0 z-40 bg-slate-950/30 backdrop-blur-sm" @click="closeSettings()"></div>
     <aside
       class="fixed right-0 top-0 z-50 h-full w-full max-w-md transform overflow-y-auto bg-white p-6 shadow-2xl transition-transform duration-200"
       :class="settingsOpen ? 'translate-x-0' : 'translate-x-full'"
@@ -752,11 +771,7 @@ async function submitGuess(item = selected.value) {
       </div>
       <p class="mt-2 text-sm text-slate-500">选择出题模式后，点击“开始新游戏”会按当前配置重新抽取动画。</p>
 
-      <div
-        class="mt-6 grid grid-cols-2 gap-3 text-sm text-slate-700"
-        @input="saveSettings"
-        @change="saveSettings"
-      >
+      <div class="mt-6 grid grid-cols-2 gap-3 text-sm text-slate-700" @input="saveSettings" @change="saveSettings">
         <label class="col-span-2"
           >出题模式
           <select
@@ -776,81 +791,81 @@ async function submitGuess(item = selected.value) {
           />
         </label>
         <template v-if="filters.sourceMode === 'filters'">
-        <label
-          >起始年份<input
-            v-model.number="filters.yearFrom"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            type="number"
-        /></label>
-        <label
-          >结束年份<input
-            v-model.number="filters.yearTo"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            type="number"
-        /></label>
-        <label
-          >评分下限<input
-            v-model.number="filters.ratingMin"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            step="0.1"
-            type="number"
-        /></label>
-        <label
-          >评分上限<input
-            v-model.number="filters.ratingMax"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            step="0.1"
-            type="number"
-        /></label>
-        <label
-          >评分人数下限<input
-            v-model.number="filters.ratingCountMin"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            min="0"
-            placeholder="不限"
-            step="1"
-            type="number"
-        /></label>
-        <label
-          >评分人数上限<input
-            v-model.number="filters.ratingCountMax"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-            min="0"
-            placeholder="不限"
-            step="1"
-            type="number"
-        /></label>
-        <label
-          >类型
-          <select
-            v-model="filters.format"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="all">不限</option>
-            <option value="tv">TV</option>
-            <option value="movie">剧场版</option>
-            <option value="ova">OVA</option>
-            <option value="web">WEB</option>
-          </select>
-        </label>
-        <label
-          >国家/地区
-          <select
-            v-model="filters.country"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-          >
-            <option value="all">不限</option>
-            <option value="japan">日本</option>
-            <option value="western">欧美</option>
-            <option value="china">中国</option>
-          </select>
-        </label>
-        <label class="col-span-2"
-          >标签（逗号/空格分隔）<input
-            v-model="filters.tags"
-            placeholder="战斗, 校园"
-            class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-        /></label>
+          <label
+            >起始年份<input
+              v-model.number="filters.yearFrom"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              type="number"
+          /></label>
+          <label
+            >结束年份<input
+              v-model.number="filters.yearTo"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              type="number"
+          /></label>
+          <label
+            >评分下限<input
+              v-model.number="filters.ratingMin"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              step="0.1"
+              type="number"
+          /></label>
+          <label
+            >评分上限<input
+              v-model.number="filters.ratingMax"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              step="0.1"
+              type="number"
+          /></label>
+          <label
+            >评分人数下限<input
+              v-model.number="filters.ratingCountMin"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              min="0"
+              placeholder="不限"
+              step="1"
+              type="number"
+          /></label>
+          <label
+            >评分人数上限<input
+              v-model.number="filters.ratingCountMax"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+              min="0"
+              placeholder="不限"
+              step="1"
+              type="number"
+          /></label>
+          <label
+            >类型
+            <select
+              v-model="filters.format"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="all">不限</option>
+              <option value="tv">TV</option>
+              <option value="movie">剧场版</option>
+              <option value="ova">OVA</option>
+              <option value="web">WEB</option>
+            </select>
+          </label>
+          <label
+            >国家/地区
+            <select
+              v-model="filters.country"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+            >
+              <option value="all">不限</option>
+              <option value="japan">日本</option>
+              <option value="western">欧美</option>
+              <option value="china">中国</option>
+            </select>
+          </label>
+          <label class="col-span-2"
+            >标签（逗号/空格分隔）<input
+              v-model="filters.tags"
+              placeholder="战斗, 校园"
+              class="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
+          /></label>
         </template>
         <label class="col-span-2"
           >模型提供商

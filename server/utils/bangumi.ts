@@ -91,7 +91,7 @@ export async function getSubjectWithCharacters(id: number) {
 export async function getRelatedSubjectIds(id: number) {
   try {
     const rels = await bgmFetch(`/v0/subjects/${id}/subjects`);
-    const useful = ['续集', '前传', '番外篇', '相同世界观', '不同演绎', '主线故事', '其他'];
+    const useful = ['续集', '前传', '番外篇', '主线故事'];
     return (Array.isArray(rels) ? rels : [])
       .filter((rel: any) => rel?.type === 2 && (!rel.relation || useful.includes(rel.relation)))
       .map((rel: any) => Number(rel.id))
