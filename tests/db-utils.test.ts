@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { db, getDatabaseUrl, initDb, cleanupExpiredSubjects } from '../server/utils/db';
+import { eq } from 'drizzle-orm';
+import { migrateDb } from '../server/db/migrate';
+import { db, getDatabaseUrl, cleanupExpiredSubjects, games, subjects } from '../server/utils/db';
 
 describe('database configuration', () => {
   test('uses PostgreSQL connection string from DATABASE_URL', () => {
@@ -37,45 +39,121 @@ describe('database configuration', () => {
   const pgTest = process.env.DATABASE_URL ? test : test.skip;
 
   pgTest('stores millisecond timestamps in PostgreSQL without integer overflow', async () => {
-    await initDb();
+    await migrateDb();
     const id = 900_000_000 + Math.floor(Math.random() * 10_000_000);
     const now = Date.now();
 
-    await db`INSERT INTO subjects (id, payload, related_ids, fetched_at, expires_at)
-      VALUES (${id}, ${JSON.stringify({ id, name: 'timestamp-test' })}, '[]', ${now}, ${now + 1000})
-      ON CONFLICT(id) DO UPDATE SET fetched_at = excluded.fetched_at, expires_at = excluded.expires_at`;
-    const rows = await db`SELECT fetched_at, expires_at FROM subjects WHERE id = ${id} LIMIT 1`;
-    await db`DELETE FROM subjects WHERE id = ${id}`;
+    await db
+      .insert(subjects)
+      .values({
+        id,
+        payload: JSON.stringify({ id, name: 'timestamp-test' }),
+        relatedIds: '[]',
+        fetchedAt: now,
+        expiresAt: now + 1000,
+      })
+      .onConflictDoUpdate({
+        target: subjects.id,
+        set: { fetchedAt: now, expiresAt: now + 1000 },
+      });
+    const rows = await db
+      .select({ fetchedAt: subjects.fetchedAt, expiresAt: subjects.expiresAt })
+      .from(subjects)
+      .where(eq(subjects.id, id))
+      .limit(1);
+    await db.delete(subjects).where(eq(subjects.id, id));
 
-    expect(Number(rows[0].fetched_at)).toBe(now);
-    expect(Number(rows[0].expires_at)).toBe(now + 1000);
+    expect(Number(rows[0].fetchedAt)).toBe(now);
+    expect(Number(rows[0].expiresAt)).toBe(now + 1000);
   });
 
   pgTest('does not delete expired subjects that are still referenced by games', async () => {
-    await initDb();
+    await migrateDb();
     const subjectId = 910_000_000 + Math.floor(Math.random() * 10_000_000);
     const gameId = `cleanup-fk-${subjectId}`;
     const now = Date.now();
 
     try {
-      await db`INSERT INTO subjects (id, payload, related_ids, fetched_at, expires_at)
-        VALUES (${subjectId}, ${JSON.stringify({ id: subjectId, name: 'cleanup-fk-test' })}, '[]', ${now - 2000}, ${now - 1000})`;
-      await db`INSERT INTO games (id, subject_id, filters, used_hints, hint_deck, asked, score, created_at, updated_at)
-        VALUES (${gameId}, ${subjectId}, '{}', '[]', '[]', '[]', 20, ${now}, ${now})`;
+      await db.insert(subjects).values({
+        id: subjectId,
+        payload: JSON.stringify({ id: subjectId, name: 'cleanup-fk-test' }),
+        relatedIds: '[]',
+        fetchedAt: now - 2000,
+        expiresAt: now - 1000,
+      });
+      await db.insert(games).values({
+        id: gameId,
+        subjectId,
+        filters: '{}',
+        usedHints: '[]',
+        hintDeck: '[]',
+        asked: '[]',
+        score: 20,
+        createdAt: now,
+        updatedAt: now,
+      });
 
       await cleanupExpiredSubjects(now);
 
-      const kept = await db`SELECT id FROM subjects WHERE id = ${subjectId} LIMIT 1`;
+      const kept = await db.select({ id: subjects.id }).from(subjects).where(eq(subjects.id, subjectId)).limit(1);
       expect(kept.length).toBe(1);
 
-      await db`DELETE FROM games WHERE id = ${gameId}`;
+      await db.delete(games).where(eq(games.id, gameId));
       await cleanupExpiredSubjects(now);
 
-      const removed = await db`SELECT id FROM subjects WHERE id = ${subjectId} LIMIT 1`;
+      const removed = await db.select({ id: subjects.id }).from(subjects).where(eq(subjects.id, subjectId)).limit(1);
       expect(removed.length).toBe(0);
     } finally {
-      await db`DELETE FROM games WHERE id = ${gameId}`;
-      await db`DELETE FROM subjects WHERE id = ${subjectId}`;
+      await db.delete(games).where(eq(games.id, gameId));
+      await db.delete(subjects).where(eq(subjects.id, subjectId));
+    }
+  });
+
+  pgTest('tracks game status from pending to terminal states', async () => {
+    await migrateDb();
+    const subjectId = 920_000_000 + Math.floor(Math.random() * 10_000_000);
+    const gameId = `status-${subjectId}`;
+    const now = Date.now();
+
+    try {
+      await db.insert(subjects).values({
+        id: subjectId,
+        payload: JSON.stringify({ id: subjectId, name: 'status-test' }),
+        relatedIds: '[]',
+        fetchedAt: now,
+        expiresAt: now + 1000,
+      });
+      await db.insert(games).values({
+        id: gameId,
+        subjectId,
+        filters: '{}',
+        usedHints: '[]',
+        hintDeck: '[]',
+        asked: '[]',
+        score: 20,
+        createdAt: now,
+        updatedAt: now,
+      });
+
+      const pending = await db.select({ status: games.status }).from(games).where(eq(games.id, gameId)).limit(1);
+      expect(pending[0].status).toBe('pending');
+
+      await db
+        .update(games)
+        .set({ status: 'success', updatedAt: now + 1 })
+        .where(eq(games.id, gameId));
+      const success = await db.select({ status: games.status }).from(games).where(eq(games.id, gameId)).limit(1);
+      expect(success[0].status).toBe('success');
+
+      await expect(
+        db
+          .update(games)
+          .set({ status: 'invalid' as any })
+          .where(eq(games.id, gameId)),
+      ).rejects.toThrow();
+    } finally {
+      await db.delete(games).where(eq(games.id, gameId));
+      await db.delete(subjects).where(eq(subjects.id, subjectId));
     }
   });
 });

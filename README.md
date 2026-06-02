@@ -10,7 +10,7 @@
 
 - 从玩家预设筛选条件中随机抽取 Bangumi 动画条目
 - 使用 Bangumi 公共 API 获取条目、关联条目和搜索结果
-- 使用 Bun SQL / PostgreSQL 持久化缓存条目信息，默认 7 天过期
+- 使用 Drizzle ORM + Bun SQL / PostgreSQL 持久化缓存条目信息，默认 7 天过期
 - 玩家可向 AI 提问，AI 只回答「是 / 不是 / 不确定」
 - 玩家可索取提示，提示从已缓存 Bangumi 资料生成
 - 玩家输入动画名时同步搜索 Bangumi，最终按 subject id 判断
@@ -63,17 +63,19 @@ NUXT_PUBLIC_UMAMI_WEBSITE_ID=
 
 ```bash
 bun install
+bun run db:migrate
 bun run dev
 ```
 
 ## 生产构建与启动
 
 ```bash
+bun run db:migrate
 bun run build
 bun run start
 ```
 
-`start` 脚本会通过 Bun 的 `--env-file=.env` 加载配置。
+`db:migrate` 和 `start` 脚本会通过 Bun 的 `--env-file=.env` 加载配置。
 
 ## 测试
 
@@ -92,9 +94,12 @@ server/api/game/guess.post.ts      提交答案
 server/api/bangumi/search.get.ts   Bangumi 搜索
 server/utils/bangumi.ts            Bangumi API 封装
 server/utils/ai.ts                 GPT / Gemini 调用
-server/utils/db.ts                 Bun SQL / PostgreSQL
+server/db/schema.ts                Drizzle 数据表定义
+server/db/migrate.ts               Drizzle 运行时迁移入口
+server/utils/db.ts                 Drizzle ORM / Bun SQL 数据库连接
 server/utils/game.ts               游戏规则工具函数
 tests/game-utils.test.ts           核心逻辑测试
+drizzle/                           Drizzle SQL migrations
 ```
 
 ## Nginx 反代示例

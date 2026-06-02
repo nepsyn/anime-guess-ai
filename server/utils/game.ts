@@ -6,6 +6,10 @@ export const INITIAL_SCORE = 20;
 export const QUESTION_COST = 1;
 export const HINT_COST = 2;
 export const WRONG_GUESS_COST = 3;
+export const GAME_STATUS_PENDING = 'pending';
+export const GAME_STATUS_SUCCESS = 'success';
+export const GAME_STATUS_FAILED = 'failed';
+export type GameStatus = typeof GAME_STATUS_PENDING | typeof GAME_STATUS_SUCCESS | typeof GAME_STATUS_FAILED;
 export const API_QUOTA_EXCEEDED_MESSAGE = '当前api key额度已达上限，请更换api key重新开始游戏';
 
 export async function throwAiHttpError(provider: 'GPT' | 'Gemini', res: Response): Promise<never> {

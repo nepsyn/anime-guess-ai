@@ -1,19 +1,38 @@
-import { db, initDb } from '../../utils/db';
+import { and, eq } from 'drizzle-orm';
+import { db, games, subjects } from '../../utils/db';
 import { getRelatedSubjectIds, getSubject } from '../../utils/bangumi';
-import { compareGuessOverlap, deductScore, isCorrectGuess, publicAnswer, WRONG_GUESS_COST } from '../../utils/game';
+import {
+  compareGuessOverlap,
+  deductScore,
+  isCorrectGuess,
+  publicAnswer,
+  WRONG_GUESS_COST,
+  GAME_STATUS_PENDING,
+  GAME_STATUS_SUCCESS,
+} from '../../utils/game';
 
 export default defineEventHandler(async (event) => {
-  await initDb();
   const body = await readBody(event);
   const sessionId = String(body?.sessionId || '');
   const guessId = Number(body?.subjectId);
   if (!sessionId || !Number.isFinite(guessId))
     throw createError({ statusCode: 400, statusMessage: '缺少 sessionId 或 subjectId' });
-  const rows =
-    await db`SELECT g.subject_id, g.score, s.payload, s.related_ids FROM games g JOIN subjects s ON s.id = g.subject_id WHERE g.id = ${sessionId} LIMIT 1`;
+  const rows = await db
+    .select({
+      subjectId: games.subjectId,
+      score: games.score,
+      status: games.status,
+      payload: subjects.payload,
+      relatedIds: subjects.relatedIds,
+    })
+    .from(games)
+    .innerJoin(subjects, eq(subjects.id, games.subjectId))
+    .where(eq(games.id, sessionId))
+    .limit(1);
   if (!rows.length) throw createError({ statusCode: 404, statusMessage: '游戏不存在或已过期' });
-  const subjectId = Number(rows[0].subject_id);
-  const storedRelatedIds = JSON.parse(rows[0].related_ids || '[]');
+  if (rows[0].status !== GAME_STATUS_PENDING) throw createError({ statusCode: 409, statusMessage: '游戏已经结束' });
+  const subjectId = Number(rows[0].subjectId);
+  const storedRelatedIds = JSON.parse(rows[0].relatedIds || '[]');
   let relatedIds = Array.isArray(storedRelatedIds) ? storedRelatedIds.map(Number).filter(Boolean) : [];
   let correct = isCorrectGuess(guessId, { subjectId, relatedIds });
 
@@ -22,7 +41,10 @@ export default defineEventHandler(async (event) => {
     relatedIds = [...new Set([...relatedIds, ...freshRelatedIds])];
     correct = isCorrectGuess(guessId, { subjectId, relatedIds });
     if (freshRelatedIds.length) {
-      await db`UPDATE subjects SET related_ids = ${JSON.stringify(relatedIds)}, fetched_at = ${Date.now()} WHERE id = ${subjectId}`;
+      await db
+        .update(subjects)
+        .set({ relatedIds: JSON.stringify(relatedIds), fetchedAt: Date.now() })
+        .where(eq(subjects.id, subjectId));
     }
   }
 
@@ -39,12 +61,25 @@ export default defineEventHandler(async (event) => {
   if (!correct) {
     const guessedSubject = await getSubject(guessId);
     similarities = compareGuessOverlap(guessedSubject, subject);
-    await db`UPDATE games SET score = ${score}, updated_at = ${Date.now()} WHERE id = ${sessionId}`;
+    const updated = await db
+      .update(games)
+      .set({ score, updatedAt: Date.now() })
+      .where(and(eq(games.id, sessionId), eq(games.status, GAME_STATUS_PENDING)))
+      .returning({ id: games.id });
+    if (!updated.length) throw createError({ statusCode: 409, statusMessage: '游戏已经结束' });
+  } else {
+    const updated = await db
+      .update(games)
+      .set({ status: GAME_STATUS_SUCCESS, updatedAt: Date.now() })
+      .where(and(eq(games.id, sessionId), eq(games.status, GAME_STATUS_PENDING)))
+      .returning({ id: games.id });
+    if (!updated.length) throw createError({ statusCode: 409, statusMessage: '游戏已经结束' });
   }
   return {
     correct,
     sameSeries,
     score,
+    status: correct ? GAME_STATUS_SUCCESS : GAME_STATUS_PENDING,
     similarities,
     answer: correct ? publicAnswer(subject) : undefined,
     message: correct
