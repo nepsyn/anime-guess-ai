@@ -508,7 +508,7 @@ async function submitGuess(item = selected.value) {
             v-model="question"
             :disabled="!canPlay"
             class="min-w-[180px] flex-[1_1_100%] rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm shadow-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:flex-1"
-            placeholder="例如：它是原创动画吗？"
+            placeholder="例如：它是原创动画吗？AI会回答是/不是/不确定。"
             @keyup.enter="ask"
           />
           <button
